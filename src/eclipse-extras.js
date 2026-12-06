@@ -1,0 +1,56 @@
+import {randomInt,createHash} from 'node:crypto';
+import {clampText} from './eclipse-core.js';
+import {sendMenu} from './eclipse-banners.js';
+export function addExtras({add,commands,config}){
+ const p=config.prefix,r=(c,s)=>c.reply(String(s)),use=(c,s)=>r(c,`Use ${p}${s}`),priv={private:true},adm={group:true,admin:true};
+ const put=(n,cat,d,f,o={})=>{if(commands.has(n))return;add(n,cat,d,f,o);};
+ for(const [n,d] of [['menucriativo','Criatividade'],['menumat','Matemática'],['menuprojetos','Projetos']])put(n,'home',`Abrir menu ${d}`,()=>{});
+ put('banner','normal','Exibir a identidade visual do bot',c=>sendMenu(c,`${config.emoji||''} ${config.name} • ${config.version}`,config));
+ const text=(n,d,f)=>put(n,'creative',d,c=>c.arg?r(c,f(clampText(c.arg,1200))):use(c,n+' texto'));
+ text('moldura','Moldura decorativa',s=>`╭━━ ✦ ━━╮\n${s}\n╰━━ ✦ ━━╯`);
+ text('hashtag','Gerar hashtags de palavras',s=>s.split(/\s+/).filter(Boolean).slice(0,20).map(w=>'#'+w.replace(/[^\p{L}\p{N}_]/gu,'')).filter(x=>x.length>1).join(' '));
+ text('numerar','Numerar itens separados por |',s=>s.split('|').map(x=>x.trim()).filter(Boolean).map((x,i)=>`${i+1}. ${x}`).join('\n'));
+ text('marcadores','Lista com marcadores',s=>s.split('|').map(x=>x.trim()).filter(Boolean).map(x=>`• ${x}`).join('\n'));
+ text('frequenciapalavras','Contar frequência de palavras',s=>{const a=new Map();for(const w of s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])a.set(w,(a.get(w)||0)+1);return [...a].sort((a,b)=>b[1]-a[1]).slice(0,25).map(([w,n])=>`${w}: ${n}`).join('\n')||'Sem palavras.';});
+ text('camelcase','Converter texto para camelCase',s=>s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w,i)=>i?w[0].toUpperCase()+w.slice(1):w).join(''));
+ text('snakecase','Converter texto para snake_case',s=>s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('_'));
+ text('kebabcase','Converter texto para kebab-case',s=>s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('-'));
+ text('tempoleitura','Estimar tempo de leitura',s=>`Cerca de ${Math.max(1,Math.ceil(s.split(/\s+/).length/180*60))} segundos (180 palavras/min).`);
+ text('assinatura','Criar assinatura simples',s=>`━━━━━━━━━━\n✦ ${s}\n━━━━━━━━━━`);
+ const calc=(n,d,k,f)=>put(n,'math',d,c=>{const a=c.args.map(x=>Number(x.replace(',','.')));if(a.length!==k||a.some(x=>!Number.isFinite(x)||Math.abs(x)>1e9))return use(c,n+' '+Array(k).fill('2').join(' '));const v=f(...a);return r(c,Number.isFinite(v)?Number(v.toPrecision(12)):'Valores inválidos.');});
+ calc('perimetro','Perímetro retângulo: lados',2,(a,b)=>a>0&&b>0?2*(a+b):NaN);
+ calc('circunferencia','Comprimento de círculo: raio',1,a=>a>0?2*Math.PI*a:NaN);
+ calc('volumecubo','Volume de cubo: aresta',1,a=>a>0?a**3:NaN);
+ calc('volumecaixa','Volume de caixa: a b c',3,(a,b,c)=>a>0&&b>0&&c>0?a*b*c:NaN);
+ calc('volumecilindro','Volume de cilindro: raio altura',2,(a,b)=>a>0&&b>0?Math.PI*a*a*b:NaN);
+ calc('areatrapezio','Área de trapézio: bases altura',3,(a,b,c)=>a>0&&b>0&&c>0?(a+b)*c/2:NaN);
+ calc('arealosango','Área de losango: diagonais',2,(a,b)=>a>0&&b>0?a*b/2:NaN);
+ calc('delta','Discriminante: a b c',3,(a,b,c)=>b*b-4*a*c);
+ calc('kelvin','Celsius para Kelvin',1,a=>a>=-273.15?a+273.15:NaN);
+ calc('litrosml','Litros para mililitros',1,a=>a>=0?a*1000:NaN);
+ calc('kggramas','Quilos para gramas',1,a=>a>=0?a*1000:NaN);
+ calc('horasmin','Horas para minutos',1,a=>a>=0?a*60:NaN);
+ calc('kmhms','km/h para m/s',1,a=>a>=0?a/3.6:NaN);
+ calc('mskmh','m/s para km/h',1,a=>a>=0?a*3.6:NaN);
+ calc('grausrad','Graus para radianos',1,a=>a*Math.PI/180);
+ calc('radgraus','Radianos para graus',1,a=>a*180/Math.PI);
+ for(const [n,d,f] of [['amplitude','Amplitude de valores',a=>Math.max(...a)-Math.min(...a)],['somar','Somar valores',a=>a.reduce((s,v)=>s+v,0)],['produto','Multiplicar valores',a=>a.reduce((s,v)=>s*v,1)],['minimo','Menor valor',a=>Math.min(...a)],['maximo','Maior valor',a=>Math.max(...a)]])put(n,'math',d,c=>{const a=c.args.map(x=>Number(x.replace(',','.')));if(!a.length||a.length>100||a.some(x=>!Number.isFinite(x)||Math.abs(x)>1e9))return use(c,n+' 1 2 3');const v=f(a);return r(c,Number.isFinite(v)?Number(v.toPrecision(12)):'Resultado fora do limite.');});
+ const list=(n,key,label)=>{const get=c=>c.store.user(c.user)[key]||[];const save=(c,a)=>c.store.setUser(c.user,{...c.store.user(c.user),[key]:a});
+ put(n+'add','project',`Adicionar ${label}`,c=>{const t=clampText(c.arg,150),a=get(c);if(!t)return use(c,n+'add texto');if(a.length>=30)return r(c,'Limite de 30 registros.');save(c,[...a,{text:t,done:false}]);return r(c,'Salvo.');},priv);
+ put(n+'ver','project',`Consultar ${label}`,c=>r(c,get(c).map((x,i)=>`${i+1}. ${x.done?'✓':'□'} ${x.text}`).join('\n')||'Sem registros.'),priv);
+ put(n+'feito','project',`Marcar ${label} como concluído`,c=>{const a=[...get(c)],i=Number(c.arg)-1;if(!Number.isInteger(i)||!a[i])return use(c,n+'feito 1');a[i]={...a[i],done:true};save(c,a);return r(c,'Concluído.');},priv);
+ put(n+'rem','project',`Remover ${label}`,c=>{const a=[...get(c)],i=Number(c.arg)-1;if(!Number.isInteger(i)||!a[i])return use(c,n+'rem 1');a.splice(i,1);save(c,a);return r(c,'Removido.');},priv);};
+ list('projeto','v7Projects','projeto');list('check','v7Checklist','item de checklist');list('revisao','v7Review','tópico de revisão');
+ for(const [n,k,label] of [['recursogp','v7Resources','recursos'],['pautagp','v7Agenda','pautas']]){
+ put(n+'add','community',`Cadastrar ${label} do grupo`,c=>{const t=clampText(c.arg,180),a=c.store.group(c.chat)[k]||[];if(!t)return use(c,n+'add texto');if(a.length>=20)return r(c,'Limite de 20 registros.');c.store.setGroup(c.chat,k,[...a,t]);return r(c,'Salvo.');},adm);
+ put(n+'ver','community',`Consultar ${label} do grupo`,c=>r(c,(c.store.group(c.chat)[k]||[]).map((x,i)=>`${i+1}. ${x}`).join('\n')||'Sem registros.'),{group:true});
+ put(n+'rem','community',`Remover ${label} do grupo`,c=>{const a=[...(c.store.group(c.chat)[k]||[])],i=Number(c.arg)-1;if(!Number.isInteger(i)||!a[i])return use(c,n+'rem 1');a.splice(i,1);c.store.setGroup(c.chat,k,a);return r(c,'Removido.');},adm);}
+ put('corhex','creative','Sortear cor hexadecimal',c=>r(c,'#'+randomInt(0x1000000).toString(16).padStart(6,'0').toUpperCase()));
+ put('paleta','creative','Gerar paleta de cinco cores',c=>r(c,Array.from({length:5},()=> '#'+randomInt(0x1000000).toString(16).padStart(6,'0').toUpperCase()).join(' • ')));
+ put('hashtexto','tech','SHA-512 de texto (não use senhas)',c=>c.arg?r(c,createHash('sha512').update(clampText(c.arg,1200)).digest('hex')):use(c,'hashtexto exemplo'));
+ put('unicode','tech','Mostrar códigos Unicode do texto',c=>c.arg?r(c,[...clampText(c.arg,100)].map(x=>`U+${x.codePointAt(0).toString(16).toUpperCase()}`).join(' ')):use(c,'unicode texto'));
+ const quiz=new Map(),key=c=>`${c.chat}:${c.user}`;
+ put('sequencia','play','Desafio de progressão aritmética',c=>{const a=randomInt(1,30),d=randomInt(2,10);quiz.set(key(c),{answer:a+d*4,until:Date.now()+300000});while(quiz.size>1000)quiz.delete(quiz.keys().next().value);return r(c,`${[0,1,2,3].map(i=>a+i*d).join(', ')}, ?\n${p}sequenciaresposta número`);});
+ put('sequenciaresposta','play','Responder sequência',c=>{const q=quiz.get(key(c));quiz.delete(key(c));return r(c,!q||Date.now()>q.until?`Use ${p}sequencia`:Number(c.arg)===q.answer?'Acertou!':`Resposta: ${q.answer}`);});
+ put('resumoprojetos','project','Resumo dos seus projetos e checklists',c=>{const u=c.store.user(c.user);return r(c,['v7Projects','v7Checklist','v7Review'].map((k,i)=>{const a=u[k]||[];return `${['Projetos','Checklist','Revisões'][i]}: ${a.filter(x=>x.done).length}/${a.length} concluídos`;}).join('\n'));},priv);
+}

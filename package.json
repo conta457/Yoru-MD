@@ -1,0 +1,22 @@
+{
+  "name": "yoru-md",
+  "version": "19.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Produtividade, tarefas e organização",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/eclipse-bootstrap.js",
+    "check": "node --check src/eclipse-audio.js && node --check src/eclipse-banners.js && node --check src/eclipse-bootstrap.js && node --check src/eclipse-brand.js && node --check src/eclipse-build.js && node --check src/eclipse-commands.js && node --check src/eclipse-connection.js && node --check src/eclipse-core.js && node --check src/eclipse-database.js && node --check src/eclipse-dispatch.js && node --check src/eclipse-doctor.js && node --check src/eclipse-extended.js && node --check src/eclipse-extras.js && node --check src/eclipse-features.js && node --check src/eclipse-identity.js && node --check src/eclipse-linkfilter.js && node --check src/eclipse-login.js && node --check src/eclipse-media.js && node --check src/eclipse-native.js && node --check src/eclipse-technology.js && node --check src/eclipse-utilities.js && node --check src/eclipse-group-events.js && node --check src/eclipse-administration.js && node --check src/eclipse-independent.js && node --check src/eclipse-expansion.js && node --check src/eclipse-permissions.js && node --check src/eclipse-terminal.js && node --check src/eclipse-profiles.js",
+    "doctor": "node src/eclipse-doctor.js",
+    "build": "node src/eclipse-build.js"
+  },
+  "dependencies": {
+    "baileys": "7.0.1",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "0.12.0",
+    "mysql2": "^3.14.0"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+sessions/
+data/
+.env
+*.log
+.build/
+__pycache__/
+musicas/*
+!musicas/.gitkeep
